@@ -1,0 +1,7 @@
+"0","EDStations_cat <- ed_data |>"
+"0","  mutate(Num_Stations = Tot_ED_NmbVsts / Visits_Per_Station,"
+"0","         EDStations_cat = case_when("
+"0","           Num_Stations <= 10 ~ ""Small"","
+"0","           Num_Stations <= 20 ~ ""Medium"","
+"0","           TRUE ~ ""Large"""
+"0","         ))"

@@ -1,0 +1,2 @@
+"0","ed_data <- read_excel(file.choose())"
+"0","ed_data <- na.omit(ed_data)"

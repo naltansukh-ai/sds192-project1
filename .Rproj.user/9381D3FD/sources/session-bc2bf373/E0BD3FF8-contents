@@ -1,0 +1,112 @@
+---
+title: "sds192project"
+format: html
+editor: visual
+---
+
+```{r}
+library(readxl)
+library(ggplot2)
+library(dplyr)
+library(scales)
+```
+
+```{r}
+ed_data <- read_excel(file.choose())
+ed_data <- na.omit(ed_data)
+```
+
+# 1. Data Preparation / Wrangling
+
+```{r}
+summary(ed_data[c("Visits_Per_Station", "EDDXCount", "Tot_ED_NmbVsts",
+                  "EDStations", "HospitalOwnership", "PrimaryCareShortageArea")])
+```
+
+# 2. Visualizations
+
+# Histogram for Visits_Per_Station
+
+```{r}
+ggplot(subset(ed_data, Visits_Per_Station > 0),
+       aes(x = Visits_Per_Station)) +
+  geom_histogram(fill = "red", color = "black", bins = 30) +
+  scale_x_log10(labels = comma) +
+  labs(title = "Distribution of ED Visits per Station",
+       x = "Visits per Station",
+       y = "Count of Hospitals",
+       caption = "Most hospitals report fewer than 100 visits per station, but a few experience extremely high workloads, showing uneven capacity distribution.") +
+  theme_minimal()
+```
+
+# Scatterplot: Visits_Per_Station vs Tot_ED_NmbVsts
+
+```{r}
+ggplot(subset(ed_data,Tot_ED_NmbVsts > 0.5 & Visits_Per_Station < 1000),
+       aes(x = Tot_ED_NmbVsts, y = Visits_Per_Station)) +
+  geom_point(alpha = 0.3, color = "darkgreen", size = 0.7) +
+  scale_x_log10(labels = comma) +
+  scale_y_log10(labels = comma) +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  labs(title = "Visits per Station vs Total ED Encounters",
+       x = "Total ED Encounters",
+       y = "Visits per Station",
+       caption = "A weak positive relationship shows that hospitals with higher total encounters also tend to have slightly more visits per station, though capacity scales with size.") +
+  theme_minimal()
+```
+
+# Boxplot: Visits_Per_Station by HospitalOwnership
+
+```{r}
+ggplot(ed_data, aes(x = HospitalOwnership, y = Visits_Per_Station, fill = HospitalOwnership)) +
+  geom_boxplot() +
+  labs(title = "Visits per Station by Hospital Ownership",
+       x = "Hospital Ownership",
+       y = "Visits per Station",
+       caption = "Government hospitals show slightly higher visits per station than private or nonprofit facilities, suggesting heavier strain in public institutions.") +
+  scale_y_log10(labels = comma) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+# Box plot: Count of hospitals by Primary Care Shortage Status
+
+```{r}
+ggplot(ed_data, 
+       aes(x = PrimaryCareShortageArea, y = Visits_Per_Station, fill = PrimaryCareShortageArea)) +
+  geom_boxplot() +
+  scale_y_log10(labels = comma) +
+  labs(title = "Count of Hospitals by Primary Care Shortage Status",
+       x = "Primary Care Shortage Status",
+       y = "COVID Visits per Station",
+       caption = "Hospitals in primary care shortage areas show slightly higher variability in visits per station, implying that limited primary care access may increase ED reliance.") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+```
+
+# 3. Scatterplot with ED Stations Category
+
+# Compare Visits_Per_Station vs Tot_ED_NmbVsts colored by EDStations_cat
+
+```{r}
+EDStations_cat <- ed_data |>
+  mutate(Num_Stations = Tot_ED_NmbVsts / Visits_Per_Station,
+         EDStations_cat = case_when(
+           Num_Stations <= 10 ~ "Small",
+           Num_Stations <= 20 ~ "Medium",
+           TRUE ~ "Large"
+         ))
+```
+
+```{r}
+ggplot(EDStations_cat, aes(x = Tot_ED_NmbVsts, y = Visits_Per_Station, color = EDStations_cat)) +
+  scale_x_log10(labels = comma) +
+  geom_point(alpha = 0.4, size = 1.2) +
+  labs(title = "Visits per Station vs Total ED Encounters by Hospital Size",
+       x = "Total ED Encounters",
+       y = "Visits per Station",
+       color = "Hospital Size",
+       caption = "Smaller hospitals have higher visits per station despite lower total encounters, while larger hospitals distribute patient volume more efficiently.") +
+  theme_minimal()
+```
